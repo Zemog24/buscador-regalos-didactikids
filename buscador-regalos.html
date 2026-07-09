@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador de regalos · Didactikids Gorina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --bg: #F3F6EF;
+    --surface: #FFFFFF;
+    --ink: #24321F;
+    --ink-soft: #6C7A63;
+    --line: #DCE3D4;
+    --cobalt: #3457D5;
+    --cobalt-ink: #24399A;
+    --marigold: #F2A93B;
+    --marigold-ink: #8A5A0E;
+    --raspberry: #D6336C;
+    --twine: #B08655;
+    --ok-bg: #E7F3E4;
+    --ok-ink: #35682B;
+    --low-bg: #FCEFE1;
+    --low-ink: #A15A12;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(36,50,31,0.08), 0 1px 2px rgba(36,50,31,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Work Sans', system-ui, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  h1,h2,h3, .tag-price{
+    font-family: 'Fredoka', system-ui, sans-serif;
+  }
+
+  a{ color: var(--cobalt-ink); }
+
+  /* ---------- header ---------- */
+  header{
+    padding: 28px 20px 18px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size: 12.5px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color: var(--twine);
+    margin-bottom:8px;
+  }
+  .eyebrow svg{ width:14px; height:14px; }
+  h1{
+    font-size: clamp(26px, 6vw, 34px);
+    font-weight:600;
+    margin: 0 0 6px;
+    line-height:1.15;
+  }
+  header p{
+    margin:0;
+    color: var(--ink-soft);
+    font-size:15px;
+    max-width: 46ch;
+  }
+
+  /* ---------- filter bar ---------- */
+  .filters{
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+    padding: 12px 20px 16px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .filters-card{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field.full{ grid-column: 1 / -1; }
+  label{
+    font-size:12.5px;
+    font-weight:600;
+    color: var(--ink-soft);
+  }
+  input[type=number], select{
+    font-family:'Work Sans', sans-serif;
+    font-size:15px;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1.5px solid var(--line);
+    background:#FBFCFA;
+    color:var(--ink);
+    width:100%;
+  }
+  input[type=number]:focus, select:focus{
+    outline: 2.5px solid var(--cobalt);
+    outline-offset:1px;
+    border-color: var(--cobalt);
+  }
+  .search-btn{
+    grid-column: 1 / -1;
+    margin-top:2px;
+    background: var(--cobalt);
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:13px 16px;
+    font-family:'Fredoka', sans-serif;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .search-btn:hover{ background: var(--cobalt-ink); }
+  .search-btn:active{ transform: scale(0.98); }
+  .search-btn:focus-visible{ outline: 3px solid var(--marigold); outline-offset:2px; }
+
+  .status-row{
+    max-width:760px;
+    margin: 0 auto;
+    padding: 0 20px 6px;
+    font-size:13.5px;
+    color: var(--ink-soft);
+    min-height: 18px;
+  }
+
+  /* ---------- results ---------- */
+  main{
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 8px 20px 0;
+  }
+  .results-grid{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 22px 18px;
+    padding-top: 10px;
+  }
+  @media (min-width: 560px){
+    .results-grid{ grid-template-columns: 1fr 1fr; }
+  }
+
+  .tag{
+    position:relative;
+    background: var(--surface);
+    border: 1.5px dashed var(--line);
+    border-left: none;
+    clip-path: polygon(22px 0%, 100% 0%, 100% 100%, 22px 100%, 0% 50%);
+    padding: 16px 16px 14px 30px;
+    box-shadow: var(--shadow);
+  }
+  .tag::before{
+    /* punch hole */
+    content:"";
+    position:absolute;
+    left: 9px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius:50%;
+    background: var(--bg);
+    border: 1.5px solid var(--ink-soft);
+    transform: translateY(-50%);
+  }
+  .tag-marca{
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color: var(--twine);
+    margin-bottom:2px;
+  }
+  .tag-nombre{
+    font-size:15.5px;
+    font-weight:600;
+    line-height:1.28;
+    margin: 0 0 10px;
+    color: var(--ink);
+  }
+  .tag-price{
+    font-size:20px;
+    font-weight:700;
+    color: var(--cobalt-ink);
+    margin-bottom:10px;
+  }
+  .tag-meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom: 8px;
+  }
+  .pill{
+    font-size:12px;
+    font-weight:600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #F1F0FB;
+    color: var(--cobalt-ink);
+  }
+  .pill.cat{
+    background: #FBEFE0;
+    color: var(--marigold-ink);
+  }
+  .stock-badge{
+    font-size:12px;
+    font-weight:600;
+    padding: 4px 9px;
+    border-radius: 999px;
+  }
+  .stock-badge.ok{ background: var(--ok-bg); color: var(--ok-ink); }
+  .stock-badge.low{ background: var(--low-bg); color: var(--low-ink); }
+
+  /* ---------- empty / loading / error states ---------- */
+  .state-block{
+    text-align:center;
+    padding: 48px 20px;
+    color: var(--ink-soft);
+  }
+  .state-block h3{
+    color: var(--ink);
+    font-size:18px;
+    margin: 10px 0 6px;
+  }
+  .state-block p{ margin:0; font-size:14.5px; max-width: 40ch; margin:0 auto; }
+  .spinner{
+    width:26px; height:26px;
+    border-radius:50%;
+    border:3px solid var(--line);
+    border-top-color: var(--cobalt);
+    margin: 0 auto;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  footer{
+    max-width:760px;
+    margin: 30px auto 0;
+    padding: 14px 20px 0;
+    border-top: 1px solid var(--line);
+    font-size:12.5px;
+    color: var(--ink-soft);
+    text-align:center;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .spinner{ animation: none; }
+    .search-btn{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="eyebrow">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+    Didactikids · Gorina
+  </span>
+  <h1>Buscador de regalos</h1>
+  <p>Ingresá la edad y el presupuesto que te consultan y te tira opciones reales, con stock en el local.</p>
+</header>
+
+<div class="filters">
+  <div class="filters-card">
+    <div class="field">
+      <label for="edad">Edad del chico/a</label>
+      <input type="number" id="edad" min="0" max="16" placeholder="Ej: 5" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="presupuesto">Hasta $</label>
+      <input type="number" id="presupuesto" min="0" step="500" placeholder="Ej: 15000" inputmode="numeric">
+    </div>
+    <div class="field full">
+      <label for="categoria">¿Qué busca? (opcional)</label>
+      <select id="categoria">
+        <option value="">Cualquier tipo</option>
+        <option value="Concentración y foco">Concentración y foco</option>
+        <option value="Motricidad fina">Motricidad fina</option>
+        <option value="Juego sensorial">Juego sensorial</option>
+        <option value="Construcción y lógica">Construcción y lógica</option>
+        <option value="Creatividad y arte">Creatividad y arte</option>
+        <option value="Estructura y secuencias">Estructura y secuencias</option>
+        <option value="Movimiento y motricidad gruesa">Movimiento y motricidad gruesa</option>
+        <option value="Juego simbólico / imaginación">Juego simbólico / imaginación</option>
+      </select>
+    </div>
+    <button class="search-btn" id="btnBuscar" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      Buscar regalo
+    </button>
+  </div>
+</div>
+
+<div class="status-row" id="statusRow"></div>
+
+<main>
+  <div id="resultsArea">
+    <div class="state-block" id="initialState">
+      <h3>Todavía no buscaste nada</h3>
+      <p>Completá la edad (y presupuesto si te lo dieron) y tocá "Buscar regalo".</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Datos actualizados manualmente desde el Sheet de stock · Didactikids Gorina
+</footer>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN — lo único que hay que tocar para conectar el Sheet
+   =====================================================================
+   1. En Google Sheets: Archivo > Compartir > Publicar en la Web
+   2. Elegí la pestaña "Juguetes" y el formato "Valores separados por comas (.csv)"
+   3. Pegá acá abajo el link que te da Google.
+   ===================================================================== */
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTsiQm_UeNik2vNNFNOLBiQBE8XE-JG-Eg-KxJ6Bx_KaqvcsXESTari2vFJfjZDu2HFxwxC7gUtkFMK/pub?gid=0&single=true&output=csv";
+
+let CATALOGO = [];
+let cargaLista = false;
+
+const statusRow = document.getElementById('statusRow');
+const resultsArea = document.getElementById('resultsArea');
+
+function parsePrecio(str){
+  if(!str) return NaN;
+  // formato "$ 3.200,00" -> 3200.00
+  const limpio = String(str).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',', '.');
+  return parseFloat(limpio);
+}
+
+function parseEdad(str){
+  if(!str) return null;
+  const s = String(str);
+  if(/excluir/i.test(s)) return null;
+  const m = s.match(/(\d{1,2})\s*-\s*(\d{1,2})/);
+  if(m) return { min: parseInt(m[1],10), max: parseInt(m[2],10) };
+  const m2 = s.match(/(\d{1,2})\s*\+/);
+  if(m2) return { min: parseInt(m2[1],10), max: 99 };
+  return null;
+}
+
+function cargarCatalogo(){
+  statusRow.textContent = "Cargando catálogo...";
+  Papa.parse(SHEET_CSV_URL, {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    complete: function(res){
+      CATALOGO = res.data.map(row => {
+        const edad = parseEdad(row.EdadSugerida);
+        return {
+          codigo: row.Codigo,
+          nombre: row.Nombre,
+          marca: row.Marca,
+          stock: parseInt(row.Stock,10) || 0,
+          precio: parsePrecio(row.PrecioVenta),
+          edadMin: edad ? edad.min : null,
+          edadMax: edad ? edad.max : null,
+          categoria: (row.CategoriaFuncion || '').trim(),
+          excluido: /excluir|merchandising/i.test(row.EdadSugerida || '') || /merchandising/i.test(row.CategoriaFuncion || '')
+        };
+      }).filter(p => p.nombre && p.stock > 0 && !p.excluido);
+      cargaLista = true;
+      statusRow.textContent = `Catálogo listo · ${CATALOGO.length} juguetes con stock.`;
+    },
+    error: function(err){
+      statusRow.textContent = "No se pudo cargar el Sheet. Revisá el link publicado.";
+      console.error(err);
+    }
+  });
+}
+
+function formatoPrecio(n){
+  if(isNaN(n)) return '$ -';
+  return '$ ' + n.toLocaleString('es-AR', {maximumFractionDigits:0});
+}
+
+function renderState(tipo, edadBuscada){
+  if(tipo === 'sin-edad'){
+    resultsArea.innerHTML = `
+      <div class="state-block">
+        <h3>Falta la edad</h3>
+        <p>Ingresá para qué edad es el regalo para poder filtrar.</p>
+      </div>`;
+    return;
+  }
+  if(tipo === 'cargando'){
+    resultsArea.innerHTML = `
+      <div class="state-block">
+        <div class="spinner"></div>
+        <h3>Buscando opciones...</h3>
+      </div>`;
+    return;
+  }
+  if(tipo === 'vacio'){
+    resultsArea.innerHTML = `
+      <div class="state-block">
+        <h3>No encontramos nada exacto para ${edadBuscada} años</h3>
+        <p>Probá sacando el filtro de presupuesto o categoría, o ampliá un año la edad.</p>
+      </div>`;
+    return;
+  }
+}
+
+function renderResultados(lista){
+  if(lista.length === 0){
+    renderState('vacio', document.getElementById('edad').value);
+    return;
+  }
+  const cards = lista.map(p => {
+    const stockClass = p.stock <= 2 ? 'low' : 'ok';
+    const stockTxt = p.stock <= 2 ? `Últimas ${p.stock}` : `Stock: ${p.stock}`;
+    return `
+      <article class="tag">
+        ${p.marca ? `<div class="tag-marca">${p.marca}</div>` : ''}
+        <h3 class="tag-nombre">${p.nombre}</h3>
+        <div class="tag-price">${formatoPrecio(p.precio)}</div>
+        <div class="tag-meta">
+          ${p.edadMin !== null ? `<span class="pill">${p.edadMin}-${p.edadMax} años</span>` : ''}
+          ${p.categoria ? `<span class="pill cat">${p.categoria}</span>` : ''}
+        </div>
+        <span class="stock-badge ${stockClass}">${stockTxt}</span>
+      </article>`;
+  }).join('');
+  resultsArea.innerHTML = `<div class="results-grid">${cards}</div>`;
+}
+
+function buscar(){
+  if(!cargaLista){
+    statusRow.textContent = "Todavía está cargando el catálogo, esperá un segundo...";
+    return;
+  }
+  const edadVal = document.getElementById('edad').value;
+  const presupuestoVal = document.getElementById('presupuesto').value;
+  const categoriaVal = document.getElementById('categoria').value;
+
+  if(edadVal === ''){
+    renderState('sin-edad');
+    return;
+  }
+  const edad = parseInt(edadVal,10);
+  const presupuesto = presupuestoVal !== '' ? parseFloat(presupuestoVal) : null;
+
+  let filtrados = CATALOGO.filter(p => {
+    if(p.edadMin === null) return false;
+    if(edad < p.edadMin || edad > p.edadMax) return false;
+    if(presupuesto !== null && !isNaN(p.precio) && p.precio > presupuesto) return false;
+    if(categoriaVal && p.categoria !== categoriaVal) return false;
+    return true;
+  });
+
+  // si no hay resultados exactos, ampliamos +/-1 año como respaldo
+  if(filtrados.length === 0){
+    filtrados = CATALOGO.filter(p => {
+      if(p.edadMin === null) return false;
+      if(edad < p.edadMin - 1 || edad > p.edadMax + 1) return false;
+      if(presupuesto !== null && !isNaN(p.precio) && p.precio > presupuesto) return false;
+      if(categoriaVal && p.categoria !== categoriaVal) return false;
+      return true;
+    });
+  }
+
+  filtrados.sort((a,b) => (a.precio||0) - (b.precio||0));
+  statusRow.textContent = `${filtrados.length} resultado${filtrados.length===1?'':'s'} para ${edad} años.`;
+  renderResultados(filtrados);
+}
+
+document.getElementById('btnBuscar').addEventListener('click', buscar);
+document.getElementById('edad').addEventListener('keydown', e => { if(e.key === 'Enter') buscar(); });
+document.getElementById('presupuesto').addEventListener('keydown', e => { if(e.key === 'Enter') buscar(); });
+
+cargarCatalogo();
+</script>
+
+</body>
+</html>
